@@ -130,6 +130,7 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px
 <section id="cook"></section>
 
 <script src="recipes.js"></script>
+<script src="recipes2.js"></script>
 <script>
 'use strict';
 /* ---------- armazenamento ---------- */
@@ -199,11 +200,31 @@ function pickVoice(){
   if(S.settings.voice){const v=voices.find(v=>v.voiceURI===S.settings.voice);if(v)return v}
   return voices.find(v=>/pt[-_]PT/i.test(v.lang)&&v.localService)||voices.find(v=>/pt[-_]PT/i.test(v.lang))||voices.find(v=>v.localService)||voices[0];
 }
+let lastUtt=null,speakTimer=null;
 function speak(t){
   if(!('speechSynthesis' in window)){toast('Este navegador não suporta leitura em voz.');return}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();
-  if(v){u.voice=v;u.lang=v.lang}else u.lang='pt-PT';u.rate=S.settings.rate;speechSynthesis.speak(u);
+  if(!voices.length)loadVoices();
+  const ss=window.speechSynthesis;
+  if(ss.speaking||ss.pending)ss.cancel();
+  clearTimeout(speakTimer);
+  // pequeno atraso: no Chrome para Android, falar logo a seguir a cancel() perde a frase
+  speakTimer=setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(t);const v=pickVoice();
+    u.lang=v?v.lang:'pt-PT';if(v)u.voice=v;u.rate=S.settings.rate;u.volume=1;
+    u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled'){
+      // tenta de novo sem escolher voz (deixa o Android usar a predefinida)
+      if(u.voice){const u2=new SpeechSynthesisUtterance(t);u2.lang='pt-PT';u2.rate=S.settings.rate;lastUtt=u2;ss.speak(u2)}
+      else toast('A voz não funcionou ('+e.error+'). Vê Ajustes → Voz.')}};
+    lastUtt=u; // evita que o Chrome descarte a frase antes de acabar
+    ss.resume();ss.speak(u);
+  },120);
 }
+/* desbloqueia som e voz no primeiro toque (o Android só deixa tocar som depois de um toque) */
+function unlockAudio(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){}
+  if('speechSynthesis' in window&&!unlockAudio.done){unlockAudio.done=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+}
+document.addEventListener('pointerdown',unlockAudio,{capture:true});
 
 /* ---------- ecrã sempre ligado ---------- */
 let wake=null;
@@ -220,6 +241,7 @@ let actx=null;
 function beep(){
   try{
     actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state!=='running')actx.resume();
     const t0=actx.currentTime;
     [0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;
       g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.4,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.2);
@@ -442,7 +464,8 @@ function vSettings(){
    ${voices.length?`<label>Voz</label><select id="svoice">${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${S.settings.voice===v.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})${v.localService?' · offline':''}</option>`).join('')}</select>`:
    '<p class="hint">Não encontrei vozes em português. No tablet: Definições → Sistema → Idiomas → Saída de texto para voz → Google → instalar dados de voz Português (Portugal).</p>'}
    <label>Velocidade: <span id="ratev">${S.settings.rate}</span></label><input type="range" min=".6" max="1.5" step=".1" value="${S.settings.rate}" id="srate" style="width:100%">
-   <button class="btn sec" style="margin-top:12px" onclick="speak('Olá! Vamos cozinhar.')">Testar voz</button></div>
+   <div class="row" style="margin-top:12px"><button class="btn sec" onclick="speak('Olá! Vamos cozinhar.')">Testar voz</button><button class="btn sec" onclick="beep()">Testar alarme</button></div>
+   <p class="hint">Sem som? Sobe o volume de <b>multimédia</b> (não o do toque) e confirma que o tablet não está em silêncio.</p></div>
   <div class="panel"><h3 style="margin-top:0">Tamanho do texto</h3>
    <div class="row">${[[.9,'Pequeno'],[1,'Normal'],[1.15,'Grande'],[1.3,'Muito grande']].map(([k,n])=>`<button class="chip ${S.settings.fontScale==k?'on':''}" onclick="S.settings.fontScale=${k};save();document.documentElement.style.setProperty('--fs',(19*${k})+'px');render()">${n}</button>`).join('')}</div></div>
   <div class="panel"><h3 style="margin-top:0">Cópia de segurança</h3>

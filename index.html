@@ -468,7 +468,12 @@ async function importData(f){
 /* ---------- arranque ---------- */
 render();badges();
 if(S.timers.length)keepAwake(true);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),3600000)}).catch(()=>{});
+  // quando chega uma versão nova, recarrega uma vez (se não estiver a cozinhar)
+  let reloaded=false;const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!$('#cook').classList.contains('show')){reloaded=true;location.reload()}});
+}
 </script>
 </body>
 </html>

@@ -52,5 +52,27 @@ adb shell pm enable com.amazon.mShop.android.shopping
 adb shell pm enable com.amazon.kindle
 adb shell pm enable com.booking
 adb shell pm enable com.spotify.music
+adb shell pm enable com.skype.raider
+adb shell pm enable com.microsoft.bing.wallpapers
+adb shell pm enable com.tblenovo.lenovotips
+adb shell pm enable com.tblenovo.whatsnewclient
+adb shell pm enable com.tblenovo.smartiot
+adb shell pm enable com.lenovo.ue.device
+adb shell pm enable com.lenovo.dsa
+adb shell pm enable com.lenovo.lsf
+adb shell pm enable com.lenovo.lsf.device
+adb shell pm enable com.lenovo.screenassistant
+adb shell pm enable com.motorola.demo
+adb shell pm enable com.android.wantjoin.childmode.ctrl
+adb shell pm enable com.google.android.marvin.talkback
+adb shell pm enable com.google.android.apps.restore
+adb shell pm enable com.google.android.gms.location.history
+adb shell pm enable com.google.android.apps.work.oobconfig
+adb shell pm enable com.caf.fmradio
+adb shell pm enable com.android.soundrecorder
+adb shell pm enable com.android.dreams.phototable
+adb shell pm enable com.android.wallpaper.livepicker
+adb shell pm enable com.dsi.ant.server
+adb shell pm enable com.android.egg
 echo Terminado. Reinicie o tablet.
 pause

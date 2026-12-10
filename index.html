@@ -147,7 +147,8 @@ let S;
 function load(){
   try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   if(!S)S={recipes:[],shop:[],timers:[],settings:{rate:1,voice:'',fontScale:1}};
-  S.settings=Object.assign({rate:1,voice:'',fontScale:1},S.settings||{});
+  S.settings=Object.assign({rate:.9,pitch:.95,voice:'',fontScale:1},S.settings||{});
+  if(!S.settings.soft){S.settings.soft=1;if(S.settings.rate===1)S.settings.rate=.9;}
   S.removed=S.removed||[];
   mergeBook();
 }
@@ -206,9 +207,19 @@ addEventListener('online',tick);addEventListener('offline',tick);
 let voices=[];
 function loadVoices(){voices=(speechSynthesis.getVoices()||[]).filter(v=>/^pt/i.test(v.lang));}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+/* escolhe a voz mais natural: pt-PT, de alta qualidade, e de preferência offline */
+function voiceScore(v){
+  let n=0;const name=v.name+' '+v.voiceURI;
+  if(/pt[-_]PT/i.test(v.lang))n+=100;
+  if(/natural|neural|enhanced|premium|wavenet|high|qualidade/i.test(name))n+=30;
+  if(v.localService)n+=20;
+  if(/network|rede/i.test(name))n-=10;
+  if(/compact|low/i.test(name))n-=15;
+  return n;
+}
 function pickVoice(){
   if(S.settings.voice){const v=voices.find(v=>v.voiceURI===S.settings.voice);if(v)return v}
-  return voices.find(v=>/pt[-_]PT/i.test(v.lang)&&v.localService)||voices.find(v=>/pt[-_]PT/i.test(v.lang))||voices.find(v=>v.localService)||voices[0];
+  return [...voices].sort((a,b)=>voiceScore(b)-voiceScore(a))[0];
 }
 let lastUtt=null,speakTimer=null;
 function speak(t){
@@ -220,7 +231,7 @@ function speak(t){
   // pequeno atraso: no Chrome para Android, falar logo a seguir a cancel() perde a frase
   speakTimer=setTimeout(()=>{
     const u=new SpeechSynthesisUtterance(t);const v=pickVoice();
-    u.lang=v?v.lang:'pt-PT';if(v)u.voice=v;u.rate=S.settings.rate;u.volume=1;
+    u.lang=v?v.lang:'pt-PT';if(v)u.voice=v;u.rate=S.settings.rate;u.pitch=S.settings.pitch;u.volume=1;
     u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled'){
       // tenta de novo sem escolher voz (deixa o Android usar a predefinida)
       if(u.voice){const u2=new SpeechSynthesisUtterance(t);u2.lang='pt-PT';u2.rate=S.settings.rate;lastUtt=u2;ss.speak(u2)}
@@ -471,9 +482,13 @@ async function shareShop(){
 function vSettings(){
   return `<h2>Ajustes</h2>
   <div class="panel"><h3 style="margin-top:0">Voz</h3>
-   ${voices.length?`<label>Voz</label><select id="svoice">${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${S.settings.voice===v.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})${v.localService?' · offline':''}</option>`).join('')}</select>`:
+   ${voices.length?`<label>Voz</label><select id="svoice">${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${(S.settings.voice?S.settings.voice===v.voiceURI:pickVoice()===v)?'selected':''}>${esc(v.name)} (${esc(v.lang)})${v.localService?' · offline':''}</option>`).join('')}</select><p class="hint">Experimenta várias vozes: muda e carrega em "Testar voz".</p>`:
    '<p class="hint">Não encontrei vozes em português. No tablet: Definições → Sistema → Idiomas → Saída de texto para voz → Google → instalar dados de voz Português (Portugal).</p>'}
-   <label>Velocidade: <span id="ratev">${S.settings.rate}</span></label><input type="range" min=".6" max="1.5" step=".1" value="${S.settings.rate}" id="srate" style="width:100%">
+   <label>Velocidade: <span id="ratev">${S.settings.rate}</span> <small>(mais baixo = mais calmo)</small></label><input type="range" min=".6" max="1.4" step=".05" value="${S.settings.rate}" id="srate" style="width:100%">
+   <label>Tom: <span id="pitchv">${S.settings.pitch}</span> <small>(mais baixo = mais suave e grave)</small></label><input type="range" min=".6" max="1.3" step=".05" value="${S.settings.pitch}" id="spitch" style="width:100%">
+   <div class="row" style="margin-top:10px"><button class="chip" onclick="S.settings.rate=.85;S.settings.pitch=.9;save();render();speak('Esta é a voz suave.')">Suave</button>
+   <button class="chip" onclick="S.settings.rate=1;S.settings.pitch=1;save();render();speak('Esta é a voz normal.')">Normal</button>
+   <button class="chip" onclick="S.settings.rate=1.15;S.settings.pitch=1;save();render();speak('Esta é a voz rápida.')">Rápida</button></div>
    <div class="row" style="margin-top:12px"><button class="btn sec" onclick="speak('Olá! Vamos cozinhar.')">Testar voz</button><button class="btn sec" onclick="beep()">Testar alarme</button></div>
    <p class="hint">Sem som? Sobe o volume de <b>multimédia</b> (não o do toque) e confirma que o tablet não está em silêncio.</p></div>
   <div class="panel"><h3 style="margin-top:0">Tamanho do texto</h3>
@@ -489,7 +504,8 @@ function vSettings(){
   <div class="panel"><h3 style="margin-top:0">Estado</h3><p class="hint">${S.recipes.length} receitas · ${navigator.onLine?'com internet':'sem internet (tudo funciona na mesma)'} · ${'serviceWorker' in navigator&&navigator.serviceWorker.controller?'✅ pronta para funcionar offline':'⏳ modo offline ainda não ativo (abre a app uma vez com internet)'}</p></div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='svoice'){S.settings.voice=e.target.value;save()}});
-document.addEventListener('input',e=>{if(e.target.id==='srate'){S.settings.rate=+e.target.value;$('#ratev').textContent=e.target.value;save()}});
+document.addEventListener('input',e=>{if(e.target.id==='srate'){S.settings.rate=+e.target.value;$('#ratev').textContent=e.target.value;save()}
+  if(e.target.id==='spitch'){S.settings.pitch=+e.target.value;$('#pitchv').textContent=e.target.value;save()}});
 function exportData(){
   const b=new Blob([JSON.stringify({app:'cozinha',v:1,date:new Date().toISOString(),recipes:S.recipes,shop:S.shop},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='receitas-'+new Date().toISOString().slice(0,10)+'.json';a.click();

@@ -53,7 +53,12 @@ label small{font-weight:400;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .card{background:var(--card);border-radius:var(--r);overflow:hidden;text-align:left;display:flex;flex-direction:column;border:1px solid var(--line)}
 .card:active{transform:scale(.98)}
-.card .ph{aspect-ratio:16/10;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:52px;background-size:cover;background-position:center}
+.card .ph{aspect-ratio:16/10;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:52px;position:relative;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .ph.cover{background:hsl(var(--h) 45% 92%)}
+@media (prefers-color-scheme: dark){.card .ph.cover{background:hsl(var(--h) 20% 18%)}}
+.credits{font-size:13px;color:var(--muted);max-height:300px;overflow:auto}
+.credits a{color:inherit}
 .card .bd{padding:12px 16px 16px}
 .card h3{margin:0 0 2px;font-size:18px;font-weight:600;line-height:1.3}
 .meta{color:var(--muted);font-size:14px}
@@ -71,7 +76,7 @@ ul.ing input{width:24px;height:24px;margin-top:2px;flex:none;accent-color:var(--
 ol.steps{padding:0;margin:0;list-style:none;counter-reset:s}
 ol.steps li{margin:0 0 16px;padding-left:44px;position:relative;counter-increment:s}
 ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.hero{width:100%;max-height:320px;object-fit:cover;border-radius:var(--r);margin-bottom:14px}
+.hero{width:100%;max-width:480px;aspect-ratio:16/10;object-fit:cover;display:block;border-radius:var(--r);margin-bottom:14px}
 .stepper{display:flex;align-items:center;gap:10px;font-size:15px}
 .stepper button{width:40px;height:40px;border-radius:99px;background:var(--soft);font-size:20px}
 .iconbtn{width:54px;height:54px;border-radius:99px;background:var(--soft);font-size:22px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:600}
@@ -131,6 +136,8 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px
 
 <script src="recipes.js"></script>
 <script src="recipes2.js"></script>
+<script src="recipes3.js"></script>
+<script src="photos.js"></script>
 <script>
 'use strict';
 /* ---------- armazenamento ---------- */
@@ -164,6 +171,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const FOTO=r=>typeof FOTOS!=='undefined'&&FOTOS[r.id]||null;
+const pic=r=>r.photo||(FOTO(r)?'img/'+r.id+'.webp':'');
+const hue=c=>{let h=0;for(const ch of String(c||''))h=(h*31+ch.charCodeAt(0))%360;return h};
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 document.documentElement.style.setProperty('--fs',(19*S.settings.fontScale)+'px');
 
@@ -324,7 +334,7 @@ function gridHTML(){
   list.sort((a,b)=>(b.fav-a.fav)||a.title.localeCompare(b.title,'pt'));
   if(!list.length)return `<div class="empty" style="grid-column:1/-1">Nenhuma receita encontrada.</div>`;
   return list.map(r=>`<button class="card" onclick="go('recipe','${r.id}')">
-    <div class="ph" ${r.photo?`style="background-image:url(${r.photo})"`:''}>${r.photo?'':esc(r.emoji||'🍽️')}</div>
+    <div class="ph cover" style="--h:${hue(r.cat)}">${esc(r.emoji||'🍽️')}${pic(r)?`<img loading="lazy" src="${pic(r)}" alt="" onerror="this.remove()">`:''}</div>
     <div class="bd"><h3>${r.fav?'<span class="fav">★</span> ':''}${esc(r.title)}</h3>
     <div class="meta">${r.time?r.time+' min':''}${r.servings?' · '+r.servings+' pess.':''}</div></div></button>`).join('');
 }
@@ -345,8 +355,8 @@ function vRecipe(){
   return `<div class="row" style="margin-bottom:10px"><button class="iconbtn" onclick="go('recipes')" title="Voltar">←</button><span class="grow"></span>
     <button class="iconbtn" onclick="toggleFav()" title="Favorita" style="${r.fav?'color:var(--accent2)':''}">${r.fav?'★':'☆'}</button>
     <button class="btn sec" onclick="go('edit')">Editar</button></div>
-  ${r.photo?`<img class="hero" src="${r.photo}" alt="">`:''}
-  <div style="font-size:48px;line-height:1">${r.photo?'':esc(r.emoji||'')}</div>
+  ${pic(r)?`<img class="hero" src="${pic(r)}" alt="" onerror="this.remove()">`:`<div style="font-size:48px;line-height:1">${esc(r.emoji||'')}</div>`}
+  ${!r.photo&&FOTO(r)?`<div class="meta" style="font-size:12px">Foto: ${esc(FOTO(r).a||'Wikimedia Commons')} · ${esc(FOTO(r).l)}</div>`:''}
   <h2 style="margin-top:10px">${esc(r.title)}</h2>
   <div class="meta">${esc(r.cat||'')}${r.time?' · '+r.time+' min':''}${r.servings?' · '+r.servings+' pessoas':''}</div>
   <div class="row" style="margin:16px 0"><button class="btn big" onclick="startCook()">Começar a cozinhar →</button>
@@ -473,7 +483,9 @@ function vSettings(){
    <div class="row"><button class="btn" onclick="exportData()">Exportar receitas</button>
    <label class="btn sec" style="margin:0;display:inline-flex;align-items:center">Importar<input type="file" accept=".json,application/json" hidden onchange="importData(this.files[0])"></label></div></div>
   <div class="panel"><h3 style="margin-top:0">Livro de receitas</h3><p class="hint">A app traz ${typeof LIVRO!=='undefined'?LIVRO.length:0} receitas. Se apagaste alguma e a queres de volta:</p>
-   <button class="btn sec" onclick="S.removed=[];const n=mergeBook();save();toast(n+' receitas repostas');render()">Repor receitas do livro</button></div>
+   <div class="row"><button class="btn sec" onclick="S.removed=[];const n=mergeBook();save();toast(n+' receitas repostas');render()">Repor receitas do livro</button>
+   <button class="btn sec" onclick="cachePhotos(true)">Guardar todas as fotos para offline</button></div>
+   <details style="margin-top:14px"><summary class="hint">Créditos das fotografias (Wikimedia Commons)</summary><div class="credits">${typeof FOTOS!=='undefined'?Object.entries(FOTOS).map(([id,f])=>`<div>${esc((LIVRO.find(r=>r.id===id)||{}).title||id)}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.f)}" target="_blank" rel="noopener">${esc(f.f)}</a> · ${esc(f.a||'autor desconhecido')} · ${esc(f.l)}</div>`).join(''):''}</div></details></div>
   <div class="panel"><h3 style="margin-top:0">Estado</h3><p class="hint">${S.recipes.length} receitas · ${navigator.onLine?'com internet':'sem internet (tudo funciona na mesma)'} · ${'serviceWorker' in navigator&&navigator.serviceWorker.controller?'✅ pronta para funcionar offline':'⏳ modo offline ainda não ativo (abre a app uma vez com internet)'}</p></div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='svoice'){S.settings.voice=e.target.value;save()}});
@@ -488,8 +500,17 @@ async function importData(f){
     save();toast(n+' receitas importadas');render()}catch(e){toast('Ficheiro inválido')}
 }
 
+/* ---------- fotos offline ---------- */
+async function cachePhotos(manual){
+  if(typeof FOTOS==='undefined'||!('caches' in window)||!navigator.onLine)return manual&&toast('Precisa de internet');
+  const c=await caches.open('cozinha-fotos');const ids=Object.keys(FOTOS);let n=0;
+  if(manual)toast('A guardar '+ids.length+' fotos…');
+  for(const id of ids){const u='img/'+id+'.webp';if(!(await c.match(u))){try{const r=await fetch(u);if(r.ok){await c.put(u,r);n++}}catch(e){}}}
+  localStorage.setItem('cozinha.fotos',String(ids.length));if(manual)toast('Fotos guardadas');
+}
 /* ---------- arranque ---------- */
 render();badges();
+if(localStorage.getItem('cozinha.fotos')!==String(typeof FOTOS!=='undefined'?Object.keys(FOTOS).length:0))setTimeout(()=>cachePhotos(false),8000);
 if(S.timers.length)keepAwake(true);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),3600000)}).catch(()=>{});

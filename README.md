@@ -3,7 +3,7 @@
 App que funciona **sem internet** depois de aberta uma vez. Tudo fica guardado no próprio tablet.
 
 ## O que faz
-- **Receitas**: 174 receitas incluídas, com categoria Airfryer (portuguesas e do dia a dia), procurar por nome ou ingrediente, categorias, favoritas, foto tirada com a câmara, ajustar o número de pessoas (as quantidades mudam sozinhas).
+- **Receitas**: 258 receitas incluídas (com fotografia ou capa ilustrada), com categoria Airfryer (portuguesas e do dia a dia), procurar por nome ou ingrediente, categorias, favoritas, foto tirada com a câmara, ajustar o número de pessoas (as quantidades mudam sozinhas).
 - **Modo cozinhar**: um passo de cada vez em letra grande, lido em voz alta, desliza o dedo ou toca em "Seguinte". O ecrã não se apaga.
 - **Temporizadores**: vários ao mesmo tempo, com nome. Quando um passo diz "20 minutos", aparece logo o botão para iniciar. Alarme com som, vibração e voz.
 - **Lista de compras**: juntar os ingredientes de uma receita com um toque, riscar o que já se comprou, partilhar por WhatsApp/SMS.

@@ -368,7 +368,7 @@ function vRecipe(){
     <button class="iconbtn" onclick="toggleFav()" title="Favorita" style="${r.fav?'color:var(--accent2)':''}">${r.fav?'★':'☆'}</button>
     <button class="btn sec" onclick="go('edit')">Editar</button></div>
   ${pic(r)?`<img class="hero" src="${pic(r)}" alt="" onerror="this.remove()">`:`<div style="font-size:48px;line-height:1">${esc(r.emoji||'')}</div>`}
-  ${!r.photo&&FOTO(r)?`<div class="meta" style="font-size:12px">Foto: ${esc(FOTO(r).a||'Wikimedia Commons')} · ${esc(FOTO(r).l)}</div>`:''}
+  ${!r.photo&&FOTO(r)?`<div class="meta" style="font-size:12px">Foto: ${esc(FOTO(r).a||'autor desconhecido')} · ${esc(FOTO(r).l)}</div>`:''}
   <h2 style="margin-top:10px">${esc(r.title)}</h2>
   <div class="meta">${esc(r.cat||'')}${r.time?' · '+r.time+' min':''}${r.servings?' · '+r.servings+' pessoas':''}</div>
   <div class="row" style="margin:16px 0"><button class="btn big" onclick="startCook()">Começar a cozinhar →</button>
@@ -501,7 +501,7 @@ function vSettings(){
   <div class="panel"><h3 style="margin-top:0">Livro de receitas</h3><p class="hint">A app traz ${typeof LIVRO!=='undefined'?LIVRO.length:0} receitas. Se apagaste alguma e a queres de volta:</p>
    <div class="row"><button class="btn sec" onclick="S.removed=[];const n=mergeBook();save();toast(n+' receitas repostas');render()">Repor receitas do livro</button>
    <button class="btn sec" onclick="cachePhotos(true)">Guardar todas as fotos para offline</button></div>
-   <details style="margin-top:14px"><summary class="hint">Créditos das fotografias (Wikimedia Commons)</summary><div class="credits">${typeof FOTOS!=='undefined'?Object.entries(FOTOS).map(([id,f])=>`<div>${esc((LIVRO.find(r=>r.id===id)||{}).title||id)}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.f)}" target="_blank" rel="noopener">${esc(f.f)}</a> · ${esc(f.a||'autor desconhecido')} · ${esc(f.l)}</div>`).join(''):''}</div></details></div>
+   <details style="margin-top:14px"><summary class="hint">Créditos das fotografias (Wikimedia Commons e Flickr)</summary><div class="credits">${typeof FOTOS!=='undefined'?Object.entries(FOTOS).map(([id,f])=>`<div>${esc((LIVRO.find(r=>r.id===id)||{}).title||id)}: <a href="${f.s||'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f.f)}" target="_blank" rel="noopener">${esc(f.f)}</a> · ${esc(f.a||'autor desconhecido')} · ${esc(f.l)}</div>`).join(''):''}</div></details></div>
   <div class="panel"><h3 style="margin-top:0">Estado</h3><p class="hint">${S.recipes.length} receitas · ${navigator.onLine?'com internet':'sem internet (tudo funciona na mesma)'} · ${'serviceWorker' in navigator&&navigator.serviceWorker.controller?'✅ pronta para funcionar offline':'⏳ modo offline ainda não ativo (abre a app uma vez com internet)'}</p></div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='svoice'){S.settings.voice=e.target.value;save()}});

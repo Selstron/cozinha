@@ -1,8 +1,8 @@
 // Guarda a app no tablet para funcionar sem internet.
 // Com rede: vai buscar a versão mais recente (até 3 s). Sem rede ou rede lenta: usa a cópia guardada.
 // As fotos ficam numa cache à parte e só se descarregam uma vez.
-const CACHE='cozinha-v5', FOTOS='cozinha-fotos';
-const FILES=['./','./index.html','./recipes.js','./recipes2.js','./recipes3.js','./photos.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='cozinha-v6', FOTOS='cozinha-fotos';
+const FILES=['./','./index.html','./recipes.js','./recipes2.js','./recipes3.js','./recipes4.js','./photos.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==FOTOS).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
